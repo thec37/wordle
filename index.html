@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Türkçe Wordle - Harici JSON</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #121213;
+            color: #ffffff;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            margin: 0;
+            overflow: hidden;
+        }
+        h1 {
+            margin-bottom: 5px;
+            letter-spacing: 2px;
+            font-size: 24px;
+        }
+        #message {
+            height: 25px;
+            font-weight: bold;
+            margin-bottom: 10px;
+            color: #ff6b6b;
+            font-size: 14px;
+            text-align: center;
+        }
+        #board {
+            display: grid;
+            grid-template-rows: repeat(6, 1fr);
+            grid-gap: 5px;
+            margin-bottom: 20px;
+        }
+        .row {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            grid-gap: 5px;
+        }
+        .tile {
+            width: 50px;
+            height: 50px;
+            border: 2px solid #3a3a3c;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            font-weight: bold;
+            user-select: none;
+            transition: background-color 0.3s ease;
+        }
+        .tile.filled {
+            border-color: #565758;
+        }
+        .tile.correct {
+            background-color: #538d4e;
+            border-color: #538d4e;
+        }
+        .tile.present {
+            background-color: #b59f3b;
+            border-color: #b59f3b;
+        }
+        .tile.absent {
+            background-color: #3a3a3c;
+            border-color: #3a3a3c;
+        }
+        #keyboard {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+        .keyboard-row {
+            display: flex;
+            justify-content: center;
+            gap: 4px;
+        }
+        button.key {
+            background-color: #818384;
+            color: white;
+            border: none;
+            padding: 10px 11px;
+            font-size: 13px;
+            font-weight: bold;
+            border-radius: 4px;
+            cursor: pointer;
+            user-select: none;
+        }
+        button.key:hover {
+            opacity: 0.8;
+        }
+        #restart-btn {
+            display: none;
+            margin-top: 15px;
+            padding: 10px 20px;
+            background-color: #538d4e;
+            color: white;
+            border: none;
+            font-weight: bold;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>TÜRKÇE WORDLE</h1>
+    <div id="message">Yükleniyor...</div>
+    <div id="board"></div>
+    <div id="keyboard"></div>
+    <button id="restart-btn" onclick="yenidenBaslat()">Yeniden Oyna</button>
+
+    <script>
+        let hedefKelimeler = [];
+        let gecerliSozluk = new Set();
+        let hedefKelime = "";
+        let satir = 0;
+        let sutun = 0;
+        let oyunBitti = false;
+        let tahta = Array(6).fill().map(() => Array(5).fill(''));
+
+        const boardEl = document.getElementById("board");
+        const messageEl = document.getElementById("message");
+        const restartBtn = document.getElementById("restart-btn");
+
+        const tuslar = [
+            ["E", "R", "T", "Y", "U", "I", "O", "P", "Ğ", "Ü"],
+            ["A", "S", "D", "F", "G", "H", "J", "K", "L", "Ş", "İ"],
+            ["ENTER", "Z", "C", "V", "B", "N", "M", "Ö", "Ç", "SİL"]
+        ];
+
+        // Oyunu başlatmadan önce words.json dosyasını yüklüyoruz
+        async function verileriGetir() {
+            try {
+                const response = await fetch('words.json');
+                const data = await response.json();
+                
+                hedefKelimeler = data.hedefKelimeler.map(k => k.toLocaleUpperCase('tr-TR'));
+                gecerliSozluk = new Set(hedefKelimeler);
+                
+                messageEl.innerText = "";
+                oyunuBaslat();
+            } catch (error) {
+                messageEl.innerText = "Kelime dosyası (words.json) yüklenemedi!";
+                console.error("Hata:", error);
+            }
+        }
+
+        function tahtaOlustur() {
+            boardEl.innerHTML = "";
+            for (let r = 0; r < 6; r++) {
+                const rowEl = document.createElement("div");
+                rowEl.classList.add("row");
+                for (let c = 0; c < 5; c++) {
+                    const tileEl = document.createElement("div");
+                    tileEl.classList.add("tile");
+                    tileEl.id = `tile-${r}-${c}`;
+                    rowEl.appendChild(tileEl);
+                }
+                boardEl.appendChild(rowEl);
+            }
+        }
+
+        function klavyeOlustur() {
+            const kbEl = document.getElementById("keyboard");
+            kbEl.innerHTML = "";
+            tuslar.forEach(satirTuslari => {
+                const rowDiv = document.createElement("div");
+                rowDiv.classList.add("keyboard-row");
+                satirTuslari.forEach(tus => {
+                    const btn = document.createElement("button");
+                    btn.classList.add("key");
+                    btn.innerText = tus;
+                    let safeId = tus === "İ" ? "key-DUSUK_I" : (tus === "I" ? "key-BUYUK_I" : `key-${tus}`);
+                    btn.id = safeId;
+                    btn.addEventListener("click", () => tusIslemi(tus));
+                    rowDiv.appendChild(btn);
+                });
+                kbEl.appendChild(rowDiv);
+            });
+        }
+
+        function oyunuBaslat() {
+            if (hedefKelimeler.length === 0) return;
+            
+            // Doğrudan JSON'dan gelen listeden rastgele kelime seçiliyor
+            hedefKelime = hedefKelimeler[Math.floor(Math.random() * hedefKelimeler.length)];
+            satir = 0;
+            sutun = 0;
+            oyunBitti = false;
+            tahta = Array(6).fill().map(() => Array(5).fill(''));
+            messageEl.innerText = "";
+            restartBtn.style.display = "none";
+            tahtaOlustur();
+            klavyeOlustur();
+        }
+
+        function tusIslemi(tus) {
+            if (oyunBitti) return;
+
+            if (tus === "SİL") {
+                if (sutun > 0) {
+                    sutun--;
+                    tahta[satir][sutun] = '';
+                    const tile = document.getElementById(`tile-${satir}-${sutun}`);
+                    tile.innerText = '';
+                    tile.classList.remove("filled");
+                }
+            } else if (tus === "ENTER") {
+                if (sutun < 5) {
+                    messageEl.innerText = "Eksik harf girdiniz!";
+                    return;
+                }
+                
+                const tahmin = [...tahta[satir]].join("");
+                
+                if (!gecerliSozluk.has(tahmin)) {
+                    messageEl.innerText = "Sözlükte böyle bir kelime yok!";
+                    return;
+                }
+
+                tahminKontrol();
+            } else {
+                if (sutun < 5) {
+                    tahta[satir][sutun] = tus;
+                    const tile = document.getElementById(`tile-${satir}-${sutun}`);
+                    tile.innerText = tus;
+                    tile.classList.add("filled");
+                    sutun++;
+                    messageEl.innerText = "";
+                }
+            }
+        }
+
+        function tahminKontrol() {
+            const tahminDizi = [...tahta[satir]];
+            const tahmin = tahminDizi.join("");
+            let hedefDizi = [...hedefKelime];
+            let durumlar = Array(5).fill("absent");
+
+            for (let i = 0; i < 5; i++) {
+                if (tahminDizi[i] === hedefDizi[i]) {
+                    durumlar[i] = "correct";
+                    hedefDizi[i] = null;
+                    tahminDizi[i] = null;
+                }
+            }
+
+            for (let i = 0; i < 5; i++) {
+                if (tahminDizi[i] !== null) {
+                    let index = hedefDizi.indexOf(tahminDizi[i]);
+                    if (index > -1) {
+                        durumlar[i] = "present";
+                        hedefDizi[index] = null;
+                    }
+                }
+            }
+
+            for (let i = 0; i < 5; i++) {
+                const tile = document.getElementById(`tile-${satir}-${i}`);
+                tile.classList.add(durumlar[i]);
+                
+                const harf = tahta[satir][i];
+                let keyBtnId = harf === "İ" ? "key-DUSUK_I" : (harf === "I" ? "key-BUYUK_I" : `key-${harf}`);
+                const keyBtn = document.getElementById(keyBtnId);
+
+                if (keyBtn) {
+                    if (durumlar[i] === "correct") {
+                        keyBtn.style.backgroundColor = "#538d4e";
+                    } else if (durumlar[i] === "present" && keyBtn.style.backgroundColor !== "rgb(83, 141, 78)") {
+                        keyBtn.style.backgroundColor = "#b59f3b";
+                    } else if (durumlar[i] === "absent" && keyBtn.style.backgroundColor === "") {
+                        keyBtn.style.backgroundColor = "#3a3a3c";
+                    }
+                }
+            }
+
+            if (tahmin === hedefKelime) {
+                messageEl.style.color = "#538d4e";
+                messageEl.innerText = "Tebrikler, Bildiniz! 🎉";
+                oyunBitti = true;
+                restartBtn.style.display = "inline-block";
+                return;
+            }
+
+            satir++;
+            sutun = 0;
+
+            if (satir === 6) {
+                messageEl.style.color = "#ff6b6b";
+                messageEl.innerText = `Oyun Bitti! Kelime: ${hedefKelime}`;
+                oyunBitti = true;
+                restartBtn.style.display = "inline-block";
+            }
+        }
+
+        window.addEventListener("keydown", (e) => {
+            if (oyunBitti) return;
+            
+            let key = e.key;
+            if (key === "Backspace") {
+                tusIslemi("SİL");
+                return;
+            }
+            if (key === "Enter") {
+                tusIslemi("ENTER");
+                return;
+            }
+
+            let trKarsilik = {
+                'i': 'İ', 'İ': 'İ',
+                'ı': 'I', 'I': 'I',
+                'ü': 'Ü', 'Ü': 'Ü',
+                'ğ': 'Ğ', 'Ğ': 'Ğ',
+                'ş': 'Ş', 'Ş': 'Ş',
+                'ö': 'Ö', 'Ö': 'Ö',
+                'ç': 'Ç', 'Ç': 'Ç'
+            };
+
+            let harf = trKarsilik[key] || key.toLocaleUpperCase('tr-TR');
+            const izinVerilenler = "ABCÇDEFGĞHIİJKLMNOÖPRSŞTUÜVYZ";
+            
+            if (izinVerilenler.includes(harf)) {
+                tusIslemi(harf);
+            }
+        });
+
+        function yenidenBaslat() {
+            oyunuBaslat();
+        }
+
+        // Uygulama açıldığında JSON verisini çek
+        verileriGetir();
+    </script>
+</body>
+</html>
