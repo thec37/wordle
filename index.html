@@ -33,7 +33,19 @@
             min-height: 100vh;
             padding: 10px;
             user-select: none;
-            overflow-x: hidden;
+            overflow: hidden;
+            position: relative;
+        }
+
+        /* Konfeti için Tuval */
+        #confetti-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            pointer-events: none;
+            z-index: 999;
         }
 
         header {
@@ -135,7 +147,6 @@
             animation: shake 0.5s cubic-bezier(.36,.07,.19,.97) both;
         }
 
-        /* Dönüş süresi 0.65s olarak dengelendi */
         .tile.flip {
             animation: flip 0.65s ease forwards;
         }
@@ -274,20 +285,6 @@
             cursor: pointer;
         }
 
-        /* BASİT KONFETİ ANİMASYONU */
-        .confetti {
-            position: absolute;
-            width: 8px;
-            height: 8px;
-            background-color: #f00;
-            animation: fall 1.5s linear forwards;
-            z-index: 50;
-        }
-        @keyframes fall {
-            0% { transform: translateY(0) rotate(0deg); opacity: 1; }
-            100% { transform: translateY(300px) rotate(720deg); opacity: 0; }
-        }
-
         /* Mobil Ekran Ayarları */
         @media (max-width: 480px) {
             .tile {
@@ -303,6 +300,8 @@
     </style>
 </head>
 <body>
+
+    <canvas id="confetti-canvas"></canvas>
 
     <header>
         <h1>TÜRKÇE WORDLE</h1>
@@ -502,7 +501,6 @@
                 }
             }
 
-            // Harfler arası 300ms gecikme
             for (let i = 0; i < 5; i++) {
                 const tile = document.getElementById(`tile-${satir}-${i}`);
                 const harf = tahta[satir][i];
@@ -512,7 +510,6 @@
                 setTimeout(() => {
                     tile.classList.add("flip");
 
-                    // Dönüşün tam 90 derece olduğu an (325ms) renk değişir
                     setTimeout(() => {
                         tile.classList.add(durumlar[i]);
 
@@ -530,7 +527,6 @@
                 }, i * 300); 
             }
 
-            // Toplam animasyon süresi sonu kontrolü (~2 saniye)
             setTimeout(() => {
                 if (tahmin === hedefKelime) {
                     messageEl.style.color = "var(--color-correct)";
@@ -584,18 +580,77 @@
             }
         }
 
+        /* YENİLENMİŞ GELİŞMİŞ KONFETİ MOTORU */
         function konfetiPatlat() {
-            const container = document.getElementById("game-container");
-            for (let i = 0; i < 30; i++) {
-                const confetti = document.createElement("div");
-                confetti.classList.add("confetti");
-                confetti.style.left = Math.random() * 300 + "px";
-                confetti.style.top = "150px";
-                confetti.style.backgroundColor = ['#538d4e', '#b59f3b', '#ffffff', '#ff6b6b', '#4facfe'][Math.floor(Math.random() * 5)];
-                confetti.style.animationDuration = (Math.random() * 1 + 1) + "s";
-                container.appendChild(confetti);
-                setTimeout(() => confetti.remove(), 1500);
+            const canvas = document.getElementById("confetti-canvas");
+            const ctx = canvas.getContext("2d");
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+
+            const renkle = ['#538d4e', '#b59f3b', '#6aaa64', '#c9b458', '#ffffff', '#58a6ff', '#ff7b72'];
+            const parcaSayisi = 120;
+            const parçalar = [];
+
+            for (let i = 0; i < parcaSayisi; i++) {
+                parçalar.push({
+                    x: canvas.width / 2,
+                    y: canvas.height / 2 + 50,
+                    r: Math.random() * 6 + 4,
+                    vx: (Math.random() - 0.5) * 18,
+                    vy: (Math.random() - 0.7) * 18,
+                    gravity: 0.25,
+                    color: renkle[Math.floor(Math.random() * renkle.length)],
+                    rotation: Math.random() * 360,
+                    rotationSpeed: (Math.random() - 0.5) * 10,
+                    shape: Math.random() > 0.5 ? 'rect' : 'circle',
+                    opacity: 1
+                });
             }
+
+            let animasyonId;
+            function ciz() {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                let kalanParca = 0;
+
+                parçalar.forEach((p) => {
+                    if (p.opacity <= 0) return;
+                    kalanParca++;
+
+                    p.x += p.vx;
+                    p.y += p.vy;
+                    p.vy += p.gravity;
+                    p.vx *= 0.98; // Hava direnci
+                    p.rotation += p.rotationSpeed;
+                    
+                    if (p.y > canvas.height * 0.7) {
+                        p.opacity -= 0.015; // Yere yaklaşınca saydamlaşma
+                    }
+
+                    ctx.save();
+                    ctx.globalAlpha = Math.max(0, p.opacity);
+                    ctx.translate(p.x, p.y);
+                    ctx.rotate((p.rotation * Math.PI) / 180);
+                    ctx.fillStyle = p.color;
+
+                    if (p.shape === 'rect') {
+                        ctx.fillRect(-p.r, -p.r, p.r * 2, p.r * 1.5);
+                    } else {
+                        ctx.beginPath();
+                        ctx.arc(0, 0, p.r, 0, Math.PI * 2);
+                        ctx.fill();
+                    }
+                    ctx.restore();
+                });
+
+                if (kalanParca > 0) {
+                    animasyonId = requestAnimationFrame(ciz);
+                } else {
+                    ctx.clearRect(0, 0, canvas.width, canvas.height);
+                    cancelAnimationFrame(animasyonId);
+                }
+            }
+
+            ciz();
         }
 
         window.addEventListener("keydown", (e) => {
