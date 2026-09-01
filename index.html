@@ -135,8 +135,9 @@
             animation: shake 0.5s cubic-bezier(.36,.07,.19,.97) both;
         }
 
+        /* Dönüş süresi 0.5s'den 0.8s'ye çıkarılarak yavaşlatıldı */
         .tile.flip {
-            animation: flip 0.5s ease forwards;
+            animation: flip 0.8s ease forwards;
         }
 
         @keyframes flip {
@@ -190,7 +191,7 @@
             display: flex;
             align-items: center;
             justify-content: center;
-            transition: background-color 0.2s ease, opacity 0.2s ease;
+            transition: background-color 0.4s ease, opacity 0.2s ease;
         }
 
         button.key:active {
@@ -351,7 +352,6 @@
         let oyunBitti = false;
         let tahta = Array(6).fill().map(() => Array(5).fill(''));
 
-        // İstatistik Verileri (LocalStorage)
         let stats = JSON.parse(localStorage.getItem('wordle_stats')) || { oynanan: 0, kazanan: 0, seri: 0, enIyiSeri: 0 };
 
         const boardEl = document.getElementById("board");
@@ -502,6 +502,7 @@
                 }
             }
 
+            // Harflerin sırayla dönme aralığı 350ms yapıldı (daha ritmik ve yavaş)
             for (let i = 0; i < 5; i++) {
                 const tile = document.getElementById(`tile-${satir}-${i}`);
                 const harf = tahta[satir][i];
@@ -510,20 +511,26 @@
 
                 setTimeout(() => {
                     tile.classList.add("flip");
-                    tile.classList.add(durumlar[i]);
 
-                    if (keyBtn) {
-                        if (durumlar[i] === "correct") {
-                            keyBtn.style.backgroundColor = "var(--color-correct)";
-                        } else if (durumlar[i] === "present" && keyBtn.style.backgroundColor !== "rgb(83, 141, 78)") {
-                            keyBtn.style.backgroundColor = "var(--color-present)";
-                        } else if (durumlar[i] === "absent" && keyBtn.style.backgroundColor === "") {
-                            keyBtn.style.backgroundColor = "var(--color-absent)";
+                    // Rengi tam 90 derece dönüp dik olduğu anda (400ms sonra) değiştiriyoruz
+                    setTimeout(() => {
+                        tile.classList.add(durumlar[i]);
+
+                        if (keyBtn) {
+                            if (durumlar[i] === "correct") {
+                                keyBtn.style.backgroundColor = "var(--color-correct)";
+                            } else if (durumlar[i] === "present" && keyBtn.style.backgroundColor !== "rgb(83, 141, 78)") {
+                                keyBtn.style.backgroundColor = "var(--color-present)";
+                            } else if (durumlar[i] === "absent" && keyBtn.style.backgroundColor === "") {
+                                keyBtn.style.backgroundColor = "var(--color-absent)";
+                            }
                         }
-                    }
-                }, i * 250); 
+                    }, 400);
+
+                }, i * 350); 
             }
 
+            // Tüm animasyonların (5 * 350ms + 800ms dönüş = ~2.5s) bitmesi bekleniyor
             setTimeout(() => {
                 if (tahmin === hedefKelime) {
                     messageEl.style.color = "var(--color-correct)";
@@ -547,10 +554,9 @@
 
                     istatistikGuncelle(false);
                 }
-            }, 1500);
+            }, 2500);
         }
 
-        // İSTATİSTİK GÜNCELLEME VE KAYDETME
         function istatistikGuncelle(kazandiMi) {
             stats.oynanan++;
             if (kazandiMi) {
@@ -578,7 +584,6 @@
             }
         }
 
-        // BASİT KONFETİ EFEKTİ
         function konfetiPatlat() {
             const container = document.getElementById("game-container");
             for (let i = 0; i < 30; i++) {
