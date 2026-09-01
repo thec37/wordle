@@ -135,9 +135,9 @@
             animation: shake 0.5s cubic-bezier(.36,.07,.19,.97) both;
         }
 
-        /* Dönüş süresi 0.5s'den 0.8s'ye çıkarılarak yavaşlatıldı */
+        /* Dönüş süresi 0.65s olarak dengelendi */
         .tile.flip {
-            animation: flip 0.8s ease forwards;
+            animation: flip 0.65s ease forwards;
         }
 
         @keyframes flip {
@@ -191,7 +191,7 @@
             display: flex;
             align-items: center;
             justify-content: center;
-            transition: background-color 0.4s ease, opacity 0.2s ease;
+            transition: background-color 0.3s ease, opacity 0.2s ease;
         }
 
         button.key:active {
@@ -502,7 +502,7 @@
                 }
             }
 
-            // Harflerin sırayla dönme aralığı 350ms yapıldı (daha ritmik ve yavaş)
+            // Harfler arası 300ms gecikme
             for (let i = 0; i < 5; i++) {
                 const tile = document.getElementById(`tile-${satir}-${i}`);
                 const harf = tahta[satir][i];
@@ -512,7 +512,7 @@
                 setTimeout(() => {
                     tile.classList.add("flip");
 
-                    // Rengi tam 90 derece dönüp dik olduğu anda (400ms sonra) değiştiriyoruz
+                    // Dönüşün tam 90 derece olduğu an (325ms) renk değişir
                     setTimeout(() => {
                         tile.classList.add(durumlar[i]);
 
@@ -525,12 +525,12 @@
                                 keyBtn.style.backgroundColor = "var(--color-absent)";
                             }
                         }
-                    }, 400);
+                    }, 325);
 
-                }, i * 350); 
+                }, i * 300); 
             }
 
-            // Tüm animasyonların (5 * 350ms + 800ms dönüş = ~2.5s) bitmesi bekleniyor
+            // Toplam animasyon süresi sonu kontrolü (~2 saniye)
             setTimeout(() => {
                 if (tahmin === hedefKelime) {
                     messageEl.style.color = "var(--color-correct)";
@@ -554,7 +554,7 @@
 
                     istatistikGuncelle(false);
                 }
-            }, 2500);
+            }, 2000);
         }
 
         function istatistikGuncelle(kazandiMi) {
