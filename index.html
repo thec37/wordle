@@ -3,116 +3,344 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Türkçe Wordle - Harici JSON</title>
+    <title>Türkçe Wordle</title>
     <style>
+        :root {
+            --bg-color: #121213;
+            --text-color: #ffffff;
+            --tile-border: #3a3a3c;
+            --tile-filled-border: #565758;
+            --color-correct: #538d4e;
+            --color-present: #b59f3b;
+            --color-absent: #3a3a3c;
+            --key-bg: #818384;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
         body {
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            background-color: #121213;
-            color: #ffffff;
+            font-family: 'Clear Sans', 'Helvetica Neue', Arial, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: space-between;
+            min-height: 100vh;
+            padding: 10px;
+            user-select: none;
+            overflow-x: hidden;
+        }
+
+        header {
+            border-bottom: 1px solid var(--tile-border);
+            width: 100%;
+            max-width: 500px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 0;
+            margin-bottom: 5px;
+        }
+
+        h1 {
+            font-size: 24px;
+            font-weight: 700;
+            letter-spacing: 2px;
+            margin-left: 10px;
+        }
+
+        .stats-btn {
+            background: none;
+            border: none;
+            color: white;
+            font-size: 20px;
+            cursor: pointer;
+            margin-right: 10px;
+            padding: 5px;
+        }
+
+        #game-container {
             display: flex;
             flex-direction: column;
             align-items: center;
             justify-content: center;
-            min-height: 100vh;
-            margin: 0;
-            overflow: hidden;
+            flex-grow: 1;
+            position: relative;
         }
-        h1 {
-            margin-bottom: 5px;
-            letter-spacing: 2px;
-            font-size: 24px;
-        }
+
         #message {
-            height: 25px;
+            height: 30px;
             font-weight: bold;
             margin-bottom: 10px;
             color: #ff6b6b;
-            font-size: 14px;
+            font-size: 15px;
             text-align: center;
-        }
-        #board {
-            display: grid;
-            grid-template-rows: repeat(6, 1fr);
-            grid-gap: 5px;
-            margin-bottom: 20px;
-        }
-        .row {
-            display: grid;
-            grid-template-columns: repeat(5, 1fr);
-            grid-gap: 5px;
-        }
-        .tile {
-            width: 50px;
-            height: 50px;
-            border: 2px solid #3a3a3c;
             display: flex;
             align-items: center;
             justify-content: center;
-            font-size: 24px;
+        }
+
+        /* TAHTA VE KUTUCUKLAR */
+        #board {
+            display: grid;
+            grid-template-rows: repeat(6, 1fr);
+            grid-gap: 6px;
+            margin-bottom: 15px;
+        }
+
+        .row {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            grid-gap: 6px;
+        }
+
+        .tile {
+            width: 52px;
+            height: 52px;
+            border: 2px solid var(--tile-border);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 26px;
             font-weight: bold;
-            user-select: none;
-            transition: background-color 0.3s ease;
+            text-transform: uppercase;
+            border-radius: 4px;
+            transition: border-color 0.2s ease;
         }
+
         .tile.filled {
-            border-color: #565758;
+            border-color: var(--tile-filled-border);
+            animation: pop 0.1s ease-in-out;
         }
+
+        @keyframes pop {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+            100% { transform: scale(1); }
+        }
+
+        @keyframes shake {
+            10%, 90% { transform: translate3d(-1px, 0, 0); }
+            20%, 80% { transform: translate3d(2px, 0, 0); }
+            30%, 50%, 70% { transform: translate3d(-4px, 0, 0); }
+            40%, 60% { transform: translate3d(4px, 0, 0); }
+        }
+
+        .row.shake {
+            animation: shake 0.5s cubic-bezier(.36,.07,.19,.97) both;
+        }
+
+        .tile.flip {
+            animation: flip 0.5s ease forwards;
+        }
+
+        @keyframes flip {
+            0% { transform: rotateX(0deg); }
+            50% { transform: rotateX(90deg); }
+            100% { transform: rotateX(0deg); }
+        }
+
         .tile.correct {
-            background-color: #538d4e;
-            border-color: #538d4e;
+            background-color: var(--color-correct) !important;
+            border-color: var(--color-correct) !important;
         }
+
         .tile.present {
-            background-color: #b59f3b;
-            border-color: #b59f3b;
+            background-color: var(--color-present) !important;
+            border-color: var(--color-present) !important;
         }
+
         .tile.absent {
-            background-color: #3a3a3c;
-            border-color: #3a3a3c;
+            background-color: var(--color-absent) !important;
+            border-color: var(--color-absent) !important;
         }
+
+        /* KLAVYE */
         #keyboard {
             display: flex;
             flex-direction: column;
-            gap: 6px;
+            gap: 8px;
+            width: 100%;
+            max-width: 500px;
+            margin-bottom: 10px;
         }
+
         .keyboard-row {
             display: flex;
             justify-content: center;
-            gap: 4px;
+            gap: 5px;
+            touch-action: manipulation;
         }
+
         button.key {
-            background-color: #818384;
+            background-color: var(--key-bg);
             color: white;
             border: none;
-            padding: 10px 11px;
+            height: 52px;
+            border-radius: 4px;
+            cursor: pointer;
             font-size: 13px;
             font-weight: bold;
-            border-radius: 4px;
-            cursor: pointer;
-            user-select: none;
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: background-color 0.2s ease, opacity 0.2s ease;
         }
-        button.key:hover {
-            opacity: 0.8;
+
+        button.key:active {
+            opacity: 0.6;
         }
+
+        button.key-wide {
+            flex: 1.5;
+            font-size: 11px;
+        }
+
         #restart-btn {
             display: none;
-            margin-top: 15px;
+            margin-top: 10px;
             padding: 10px 20px;
-            background-color: #538d4e;
+            background-color: var(--color-correct);
             color: white;
             border: none;
             font-weight: bold;
-            border-radius: 4px;
+            border-radius: 20px;
             cursor: pointer;
             font-size: 14px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+            transition: transform 0.2s ease;
+        }
+
+        #restart-btn:hover {
+            transform: scale(1.05);
+        }
+
+        /* İSTATİSTİK MODAL PENCERESİ */
+        #stats-modal {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background-color: rgba(0,0,0,0.7);
+            align-items: center;
+            justify-content: center;
+            z-index: 100;
+        }
+        .modal-content {
+            background-color: #1a1a1b;
+            padding: 25px;
+            border-radius: 8px;
+            border: 1px solid #3a3a3c;
+            width: 90%;
+            max-width: 350px;
+            text-align: center;
+            position: relative;
+        }
+        .modal-content h2 {
+            margin-bottom: 15px;
+            font-size: 20px;
+        }
+        .stats-grid {
+            display: flex;
+            justify-content: space-around;
+            margin-bottom: 20px;
+        }
+        .stat-box {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        .stat-num {
+            font-size: 28px;
+            font-weight: bold;
+        }
+        .stat-label {
+            font-size: 11px;
+            color: #818384;
+        }
+        .close-modal {
+            background-color: var(--color-correct);
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            font-weight: bold;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+
+        /* BASİT KONFETİ ANİMASYONU */
+        .confetti {
+            position: absolute;
+            width: 8px;
+            height: 8px;
+            background-color: #f00;
+            animation: fall 1.5s linear forwards;
+            z-index: 50;
+        }
+        @keyframes fall {
+            0% { transform: translateY(0) rotate(0deg); opacity: 1; }
+            100% { transform: translateY(300px) rotate(720deg); opacity: 0; }
+        }
+
+        /* Mobil Ekran Ayarları */
+        @media (max-width: 480px) {
+            .tile {
+                width: 44px;
+                height: 44px;
+                font-size: 22px;
+            }
+            button.key {
+                height: 46px;
+                font-size: 11px;
+            }
         }
     </style>
 </head>
 <body>
 
-    <h1>TÜRKÇE WORDLE</h1>
-    <div id="message">Yükleniyor...</div>
-    <div id="board"></div>
+    <header>
+        <h1>TÜRKÇE WORDLE</h1>
+        <button class="stats-btn" onclick="istatistikGoster(true)" title="İstatistikler">📊</button>
+    </header>
+
+    <div id="game-container">
+        <div id="message">Yükleniyor...</div>
+        <div id="board"></div>
+        <button id="restart-btn" onclick="yenidenBaslat()">Yeniden Oyna</button>
+    </div>
+
     <div id="keyboard"></div>
-    <button id="restart-btn" onclick="yenidenBaslat()">Yeniden Oyna</button>
+
+    <!-- İSTATİSTİK MODALI -->
+    <div id="stats-modal">
+        <div class="modal-content">
+            <h2>İSTATİSTİKLER</h2>
+            <div class="stats-grid">
+                <div class="stat-box">
+                    <span class="stat-num" id="stat-oynanan">0</span>
+                    <span class="stat-label">Oynanan</span>
+                </div>
+                <div class="stat-box">
+                    <span class="stat-num" id="stat-galibiyet">0</span>
+                    <span class="stat-label">Galibiyet %</span>
+                </div>
+                <div class="stat-box">
+                    <span class="stat-num" id="stat-seri">0</span>
+                    <span class="stat-label">Anlık Seri</span>
+                </div>
+                <div class="stat-box">
+                    <span class="stat-num" id="stat-eniyi">0</span>
+                    <span class="stat-label">En İyi Seri</span>
+                </div>
+            </div>
+            <button class="close-modal" onclick="istatistikGoster(false)">Kapat</button>
+        </div>
+    </div>
 
     <script>
         let hedefKelimeler = [];
@@ -122,6 +350,9 @@
         let sutun = 0;
         let oyunBitti = false;
         let tahta = Array(6).fill().map(() => Array(5).fill(''));
+
+        // İstatistik Verileri (LocalStorage)
+        let stats = JSON.parse(localStorage.getItem('wordle_stats')) || { oynanan: 0, kazanan: 0, seri: 0, enIyiSeri: 0 };
 
         const boardEl = document.getElementById("board");
         const messageEl = document.getElementById("message");
@@ -133,7 +364,6 @@
             ["ENTER", "Z", "C", "V", "B", "N", "M", "Ö", "Ç", "SİL"]
         ];
 
-        // Oyunu başlatmadan önce words.json dosyasını yüklüyoruz
         async function verileriGetir() {
             try {
                 const response = await fetch('words.json');
@@ -155,6 +385,7 @@
             for (let r = 0; r < 6; r++) {
                 const rowEl = document.createElement("div");
                 rowEl.classList.add("row");
+                rowEl.id = `row-${r}`;
                 for (let c = 0; c < 5; c++) {
                     const tileEl = document.createElement("div");
                     tileEl.classList.add("tile");
@@ -174,6 +405,9 @@
                 satirTuslari.forEach(tus => {
                     const btn = document.createElement("button");
                     btn.classList.add("key");
+                    if (tus === "ENTER" || tus === "SİL") {
+                        btn.classList.add("key-wide");
+                    }
                     btn.innerText = tus;
                     let safeId = tus === "İ" ? "key-DUSUK_I" : (tus === "I" ? "key-BUYUK_I" : `key-${tus}`);
                     btn.id = safeId;
@@ -187,7 +421,6 @@
         function oyunuBaslat() {
             if (hedefKelimeler.length === 0) return;
             
-            // Doğrudan JSON'dan gelen listeden rastgele kelime seçiliyor
             hedefKelime = hedefKelimeler[Math.floor(Math.random() * hedefKelimeler.length)];
             satir = 0;
             sutun = 0;
@@ -197,6 +430,15 @@
             restartBtn.style.display = "none";
             tahtaOlustur();
             klavyeOlustur();
+        }
+
+        function uyariGoster(metin) {
+            messageEl.innerText = metin;
+            const currentRow = document.getElementById(`row-${satir}`);
+            if (currentRow) {
+                currentRow.classList.add("shake");
+                setTimeout(() => currentRow.classList.remove("shake"), 500);
+            }
         }
 
         function tusIslemi(tus) {
@@ -212,14 +454,14 @@
                 }
             } else if (tus === "ENTER") {
                 if (sutun < 5) {
-                    messageEl.innerText = "Eksik harf girdiniz!";
+                    uyariGoster("Eksik harf girdiniz!");
                     return;
                 }
                 
                 const tahmin = [...tahta[satir]].join("");
                 
                 if (!gecerliSozluk.has(tahmin)) {
-                    messageEl.innerText = "Sözlükte böyle bir kelime yok!";
+                    uyariGoster("Sözlükte böyle bir kelime yok!");
                     return;
                 }
 
@@ -262,39 +504,92 @@
 
             for (let i = 0; i < 5; i++) {
                 const tile = document.getElementById(`tile-${satir}-${i}`);
-                tile.classList.add(durumlar[i]);
-                
                 const harf = tahta[satir][i];
                 let keyBtnId = harf === "İ" ? "key-DUSUK_I" : (harf === "I" ? "key-BUYUK_I" : `key-${harf}`);
                 const keyBtn = document.getElementById(keyBtnId);
 
-                if (keyBtn) {
-                    if (durumlar[i] === "correct") {
-                        keyBtn.style.backgroundColor = "#538d4e";
-                    } else if (durumlar[i] === "present" && keyBtn.style.backgroundColor !== "rgb(83, 141, 78)") {
-                        keyBtn.style.backgroundColor = "#b59f3b";
-                    } else if (durumlar[i] === "absent" && keyBtn.style.backgroundColor === "") {
-                        keyBtn.style.backgroundColor = "#3a3a3c";
+                setTimeout(() => {
+                    tile.classList.add("flip");
+                    tile.classList.add(durumlar[i]);
+
+                    if (keyBtn) {
+                        if (durumlar[i] === "correct") {
+                            keyBtn.style.backgroundColor = "var(--color-correct)";
+                        } else if (durumlar[i] === "present" && keyBtn.style.backgroundColor !== "rgb(83, 141, 78)") {
+                            keyBtn.style.backgroundColor = "var(--color-present)";
+                        } else if (durumlar[i] === "absent" && keyBtn.style.backgroundColor === "") {
+                            keyBtn.style.backgroundColor = "var(--color-absent)";
+                        }
                     }
+                }, i * 250); 
+            }
+
+            setTimeout(() => {
+                if (tahmin === hedefKelime) {
+                    messageEl.style.color = "var(--color-correct)";
+                    messageEl.innerText = "Tebrikler, Bildiniz! 🎉";
+                    oyunBitti = true;
+                    restartBtn.style.display = "inline-block";
+                    
+                    istatistikGuncelle(true);
+                    konfetiPatlat();
+                    return;
                 }
+
+                satir++;
+                sutun = 0;
+
+                if (satir === 6) {
+                    messageEl.style.color = "#ff6b6b";
+                    messageEl.innerText = `Oyun Bitti! Kelime: ${hedefKelime}`;
+                    oyunBitti = true;
+                    restartBtn.style.display = "inline-block";
+
+                    istatistikGuncelle(false);
+                }
+            }, 1500);
+        }
+
+        // İSTATİSTİK GÜNCELLEME VE KAYDETME
+        function istatistikGuncelle(kazandiMi) {
+            stats.oynanan++;
+            if (kazandiMi) {
+                stats.kazanan++;
+                stats.seri++;
+                if (stats.seri > stats.enIyiSeri) {
+                    stats.enIyiSeri = stats.seri;
+                }
+            } else {
+                stats.seri = 0;
             }
+            localStorage.setItem('wordle_stats', JSON.stringify(stats));
+        }
 
-            if (tahmin === hedefKelime) {
-                messageEl.style.color = "#538d4e";
-                messageEl.innerText = "Tebrikler, Bildiniz! 🎉";
-                oyunBitti = true;
-                restartBtn.style.display = "inline-block";
-                return;
+        function istatistikGoster(ac) {
+            const modal = document.getElementById("stats-modal");
+            if (ac) {
+                document.getElementById("stat-oynanan").innerText = stats.oynanan;
+                document.getElementById("stat-galibiyet").innerText = stats.oynanan > 0 ? Math.round((stats.kazanan / stats.oynanan) * 100) : 0;
+                document.getElementById("stat-seri").innerText = stats.seri;
+                document.getElementById("stat-eniyi").innerText = stats.enIyiSeri;
+                modal.style.display = "flex";
+            } else {
+                modal.style.display = "none";
             }
+        }
 
-            satir++;
-            sutun = 0;
-
-            if (satir === 6) {
-                messageEl.style.color = "#ff6b6b";
-                messageEl.innerText = `Oyun Bitti! Kelime: ${hedefKelime}`;
-                oyunBitti = true;
-                restartBtn.style.display = "inline-block";
+        // BASİT KONFETİ EFEKTİ
+        function konfetiPatlat() {
+            const container = document.getElementById("game-container");
+            for (let i = 0; i < 30; i++) {
+                const confetti = document.createElement("div");
+                confetti.classList.add("confetti");
+                confetti.style.left = Math.random() * 300 + "px";
+                confetti.style.top = "150px";
+                confetti.style.backgroundColor = ['#538d4e', '#b59f3b', '#ffffff', '#ff6b6b', '#4facfe'][Math.floor(Math.random() * 5)];
+                confetti.style.animationDuration = (Math.random() * 1 + 1) + "s";
+                container.appendChild(confetti);
+                setTimeout(() => confetti.remove(), 1500);
             }
         }
 
@@ -333,7 +628,6 @@
             oyunuBaslat();
         }
 
-        // Uygulama açıldığında JSON verisini çek
         verileriGetir();
     </script>
 </body>
